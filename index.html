@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="كليك فيزياء">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>كليك - ملخصات العلوم الفيزيائية 1AM</title>
+<style>
+  :root{
+    --bg:#0f172a; --bg2:#1e3a5f; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-d:#1d4ed8; --green:#16a34a; --orange:#f59e0b; --red:#dc2626;
+    --purple:#7c3aed; --cyan:#0ea5e9; --gold:#fbbf24;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    font-family:'Segoe UI', Tahoma, Arial, sans-serif;
+    background:linear-gradient(160deg,var(--bg),var(--bg2));
+    color:var(--ink);
+    min-height:100vh;
+    overscroll-behavior-y: contain;
+    padding-bottom: 90px;
+  }
+  .app-header{
+    position:sticky; top:0; z-index:50;
+    background:linear-gradient(135deg,var(--bg),var(--bg2));
+    padding:16px 16px 12px;
+    box-shadow:0 4px 20px rgba(0,0,0,.25);
+  }
+  .app-header .top-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .logo{
+    width:38px; height:38px; border-radius:10px;
+    background:linear-gradient(135deg,var(--blue),var(--purple));
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+  .brand h1{color:#fff; font-size:16px; margin:0; line-height:1.2;}
+  .brand p{color:rgba(255,255,255,.6); font-size:11px; margin:0;}
+  .progress-pill{
+    background:rgba(255,255,255,.12); color:#fff; font-size:11px;
+    padding:6px 12px; border-radius:20px; font-weight:700;
+  }
+  .search-box{
+    display:flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,.1); border-radius:12px; padding:10px 14px;
+  }
+  .search-box input{
+    background:transparent; border:none; outline:none; color:#fff;
+    font-size:14px; width:100%; font-family:inherit;
+  }
+  .search-box input::placeholder{color:rgba(255,255,255,.5);}
+
+  main{padding:16px;}
+
+  .unit-block{margin-bottom:26px;}
+  .unit-title{
+    display:flex; align-items:center; gap:8px;
+    color:#fff; font-size:14px; font-weight:800; margin:0 0 12px 2px;
+    opacity:.9;
+  }
+  .unit-title .dot{width:8px; height:8px; border-radius:50%;}
+
+  .lesson-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .lesson-card{
+    background:var(--card); border-radius:14px; padding:14px;
+    box-shadow:0 6px 18px rgba(0,0,0,.15); cursor:pointer;
+    border:2px solid transparent; transition:transform .15s, border-color .15s;
+    position:relative; overflow:hidden;
+  }
+  .lesson-card:active{transform:scale(.97);}
+  .lesson-card.done{border-color:var(--green);}
+  .lesson-card .icon{font-size:26px; margin-bottom:8px; display:block;}
+  .lesson-card .name{font-size:13px; font-weight:700; line-height:1.4; color:var(--ink);}
+  .lesson-card .check{
+    position:absolute; top:8px; left:8px; width:20px; height:20px;
+    border-radius:50%; background:var(--green); color:#fff; font-size:12px;
+    display:none; align-items:center; justify-content:center; font-weight:900;
+  }
+  .lesson-card.done .check{display:flex;}
+
+  /* Bottom nav */
+  .bottom-nav{
+    position:fixed; bottom:0; left:0; right:0; z-index:60;
+    background:#fff; display:flex; justify-content:space-around;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    box-shadow:0 -4px 20px rgba(0,0,0,.12);
+  }
+  .nav-btn{
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:none; color:var(--muted); font-size:10px;
+    font-family:inherit; padding:6px 10px; border-radius:10px; cursor:pointer;
+  }
+  .nav-btn.active{color:var(--blue); background:#eff6ff;}
+  .nav-btn .ic{font-size:19px;}
+
+  /* Lesson viewer overlay */
+  .viewer{
+    position:fixed; inset:0; background:#fff; z-index:100;
+    display:none; flex-direction:column;
+  }
+  .viewer.open{display:flex;}
+  .viewer-header{
+    display:flex; align-items:center; gap:10px; padding:14px 16px;
+    background:linear-gradient(135deg,var(--bg),var(--bg2)); color:#fff;
+    box-shadow:0 4px 16px rgba(0,0,0,.2);
+  }
+  .back-btn{
+    background:rgba(255,255,255,.15); border:none; color:#fff; width:34px; height:34px;
+    border-radius:10px; font-size:18px; cursor:pointer; flex-shrink:0;
+  }
+  .viewer-header h2{font-size:15px; margin:0; flex:1;}
+  .mark-btn{
+    background:rgba(255,255,255,.15); border:none; color:#fff; font-size:11px;
+    padding:8px 12px; border-radius:10px; cursor:pointer; font-family:inherit; white-space:nowrap;
+  }
+  .mark-btn.done{background:var(--green);}
+  .viewer-body{flex:1; overflow-y:auto; padding:18px 16px 40px;}
+
+  .lesson-content h3{
+    color:var(--blue); font-size:15px; margin:22px 0 8px;
+    padding-bottom:6px; border-bottom:2px solid #e2e8f0;
+  }
+  .lesson-content h3:first-child{margin-top:0;}
+  .lesson-content p{font-size:14.5px; line-height:1.9; margin:8px 0; color:#334155;}
+  .lesson-content .def{
+    background:#f0f9ff; border-right:4px solid var(--cyan);
+    padding:10px 14px; border-radius:8px; margin:10px 0; font-size:14px; line-height:1.8;
+  }
+  .lesson-content .def b{color:var(--blue-d);}
+  .lesson-content .formula{
+    background:#0f172a; color:#fbbf24; font-size:16px; text-align:center;
+    padding:12px; border-radius:10px; margin:12px 0; font-weight:700; direction:ltr;
+    letter-spacing:.5px;
+  }
+  .lesson-content ul{padding-right:20px; margin:8px 0;}
+  .lesson-content li{font-size:14px; line-height:1.85; margin-bottom:6px; color:#334155;}
+  .lesson-content .warn{
+    background:#fef2f2; border-right:4px solid var(--red);
+    padding:10px 14px; border-radius:8px; margin:10px 0; font-size:14px; line-height:1.8; color:#991b1b;
+  }
+  .lesson-content .tip{
+    background:#f0fdf4; border-right:4px solid var(--green);
+    padding:10px 14px; border-radius:8px; margin:10px 0; font-size:14px; line-height:1.8; color:#166534;
+  }
+  .lesson-content table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;}
+  .lesson-content th, .lesson-content td{
+    border:1px solid #e2e8f0; padding:8px 6px; text-align:center;
+  }
+  .lesson-content th{background:#eff6ff; color:var(--blue-d);}
+  .diagram-box{
+    background:#f8fafc; border:1.5px dashed #cbd5e1; border-radius:12px;
+    padding:16px; text-align:center; margin:12px 0; font-size:13px; color:var(--muted);
+  }
+  .badge-row{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;}
+  .badge{
+    background:#eef2ff; color:#4338ca; font-size:12px; font-weight:700;
+    padding:6px 12px; border-radius:20px;
+  }
+
+  /* Quiz section */
+  .quiz-box{
+    background:#faf5ff; border-radius:14px; padding:16px; margin-top:22px;
+    border:2px solid #e9d5ff;
+  }
+  .quiz-box h4{margin:0 0 12px; color:var(--purple); font-size:14px;}
+  .q-item{margin-bottom:16px;}
+  .q-item p.q-text{font-size:13.5px; font-weight:700; margin:0 0 8px; color:var(--ink);}
+  .q-options{display:flex; flex-direction:column; gap:6px;}
+  .q-opt{
+    background:#fff; border:2px solid #e2e8f0; border-radius:10px;
+    padding:10px 12px; font-size:13px; cursor:pointer; text-align:right;
+  }
+  .q-opt.correct{background:#f0fdf4; border-color:var(--green); color:#166534; font-weight:700;}
+  .q-opt.wrong{background:#fef2f2; border-color:var(--red); color:#991b1b;}
+
+  .empty-state{
+    text-align:center; color:rgba(255,255,255,.6); padding:60px 20px; font-size:14px;
+  }
+
+  ::-webkit-scrollbar{width:0;}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="top-row">
+    <div class="brand">
+      <div class="logo">⚛️</div>
+      <div>
+        <h1>كليك - فيزياء 1AM</h1>
+        <p>ملخصات الفصل الأول - الجيل الثاني</p>
+      </div>
+    </div>
+    <div class="progress-pill" id="progressPill">0 / 0</div>
+  </div>
+  <div class="search-box">
+    <span>🔍</span>
+    <input type="text" id="searchInput" placeholder="ابحث عن درس...">
+  </div>
+</header>
+
+<main id="mainContent"></main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-view="all" onclick="filterView('all')">
+    <span class="ic">📚</span><span>الكل</span>
+  </button>
+  <button class="nav-btn" data-view="matter" onclick="filterView('matter')">
+    <span class="ic">🧪</span><span>المادة</span>
+  </button>
+  <button class="nav-btn" data-view="electric" onclick="filterView('electric')">
+    <span class="ic">⚡</span><span>الكهرباء</span>
+  </button>
+  <button class="nav-btn" data-view="light" onclick="filterView('light')">
+    <span class="ic">💡</span><span>الضوء والفلك</span>
+  </button>
+</nav>
+
+<!-- Lesson Viewer -->
+<div class="viewer" id="viewer">
+  <div class="viewer-header">
+    <button class="back-btn" onclick="closeViewer()">→</button>
+    <h2 id="viewerTitle">عنوان الدرس</h2>
+    <button class="mark-btn" id="markBtn" onclick="toggleDone()">تمّ ✓</button>
+  </div>
+  <div class="viewer-body">
+    <div class="lesson-content" id="viewerBody"></div>
+  </div>
+</div>
+
+<script>
+/* ==================== DATA ==================== */
+const UNITS = [
+  {
+    id: 'matter', title: 'الوحدة 1: المادة وتحولاتها', color: '#2563eb', icon:'🧪',
+    lessons: [
+      {
+        id:'volume', icon:'📐', name:'حجم الأجسام',
+        html:`
+        <h3>حساب حجم جسم صلب ذو شكل منتظم</h3>
+        <p>يمكن حساب حجم الجسم بعد قياس أبعاده إذا كان صلبا ومنتظما.</p>
+        <table>
+          <tr><th>الشكل</th><th>العلاقة</th></tr>
+          <tr><td>أسطوانة</td><td style="direction:ltr">V = π r² × h</td></tr>
+          <tr><td>كرة</td><td style="direction:ltr">V = 4/3 π r³</td></tr>
+          <tr><td>مكعّب</td><td style="direction:ltr">V = a³</td></tr>
+        </table>
+
+        <h3>قياس حجم جسم صلب ذو شكل كيفي</h3>
+        <div class="def">بفرض أنّ الجسم لا يمتزج بالماء ولا يتفاعل معه، ولا يتغيّر كليًّا فيه:</div>
+        <ul>
+          <li>نقيس حجم الماء الأولي ثم نقرأ قيمة الحجم V₁</li>
+          <li>نغمر الجسم في الماء ونقرأ الحجم الجديد V₂</li>
+        </ul>
+        <div class="formula">V = V₂ − V₁</div>
+
+        <h3>سعة الإناء</h3>
+        <div class="def"><b>سعة إناء:</b> هو أكبر حجم لسائل معيّن يمكن لذلك الإناء أن يحتويه.</div>
+        <p>وحدة قياس الحجوم في الجملة الدولية هي المتر مكعب (m³)، ويُستعمل أحيانًا اللتر (Litre) كوحدة للتعبير عن حجم السوائل أو سعة الأواني.</p>
+
+        <table>
+          <tr><th>kl</th><th>hl</th><th>dal</th><th>l</th><th>dl</th><th>cl</th><th>ml</th></tr>
+          <tr><td colspan="7">وحدة قياس السعة</td></tr>
+          <tr><td>m³</td><td></td><td></td><td>dm³</td><td></td><td></td><td>cm³</td></tr>
+          <tr><td colspan="7">وحدة قياس الحجم (التحويل)</td></tr>
+        </table>
+        `
+      },
+      {
+        id:'states', icon:'🧊', name:'حالات المادة',
+        html:`
+        <h3>حالات المادة الثلاث</h3>
+        <p>يمكن التمييز بين الحالات الثلاث للمادة من خلال خصائص بسيطة:</p>
+
+        <div class="def"><b>الحالة الصلبة:</b> يكون فيها الجسم المادي شكلاً مميّزًا وقساوة معيّنة، أي يمكن مسكه، وفي هذه الحالة يكون غير قابل للانضغاط، أي لا يمكن تغيير حجمه بمجرّد الضغط عليه.</div>
+
+        <div class="def"><b>الحالة السائلة:</b> يأخذ فيها الجسم المادي شكل الإناء الذي يحتويه، غير قابل للانضغاط وقابل للانسكاب، ولا يمكن مسكه باليد. المساحة الحرّة للمادة السائلة مستوية وأفقية.</div>
+
+        <div class="def"><b>الحالة الغازية:</b> الجسم المادي في هذه الحالة ليس له شكل معيّن، بل ينتشر ويملأ كل الأواني التي يودع فيها، كما يتسرّب من أصغر فتحة يصادفها، وهو قابل كليًّا للانضغاط والتمدّد.</div>
+
+        <h3>النموذج الحبيبي للمادة</h3>
+        <p>تتكوّن المادة من حبيبات دقيقة جدًّا، لا يمكن رؤيتها بالعين المجرّدة لصغرها، وتكون أبعاد وكتلة هذه الحبيبات ثابتة (غير قابلة للتشوّه).</p>
+        <ul>
+          <li><b>الصلب:</b> الحبيبات متراصّة بانتظام ولا فراغات تقريبًا</li>
+          <li><b>السائل:</b> فراغات شاسعة نسبيًّا بين الحبيبات</li>
+          <li><b>الغاز:</b> حبيبات قليلة الحركة أو مضطربة، متباعدة جدًّا</li>
+        </ul>
+
+        <h3>تغيّرات حالة المادة</h3>
+        <p>يمكن للمادة أن تتحوّل من حالة لأخرى، ونسمّي ذلك التغيّر في الحالة بـ<b> التحوّل الفيزيائي</b>، الذي يحدث بفعل رفع أو خفض درجة حرارتها أو بتغيير الضغط فيها.</p>
+        <div class="badge-row">
+          <span class="badge">الانصهار: صلب ← سائل</span>
+          <span class="badge">التجمّد: سائل ← صلب</span>
+          <span class="badge">التبخّر: سائل ← غاز</span>
+          <span class="badge">التكاثف: غاز ← سائل</span>
+          <span class="badge">التسامي: صلب ← غاز</span>
+        </div>
+        <div class="tip">يشرع التحوّل الفيزيائي للمادة عند حدوثه في درجة حرارة معيّنة، حيث تبقى درجة الحرارة ثابتة طيلة عملية التحوّل.</div>
+        `
+      },
+      {
+        id:'mixtures', icon:'🥤', name:'الخلائط والماء النقي',
+        html:`
+        <h3>الخلائط</h3>
+        <p>تتواجد المادة عمومًا في الطبيعة بمختلف حالاتها على شكل خلائط. فالخليط يتضمّن اثنين أو أكثر من المكوّنات، التي قد تكون سائلة صلبة أو غازية، وهو على نوعين:</p>
+
+        <div class="def"><b>الخليط المتجانس:</b> هو الخليط الذي لا يمكن التمييز بين مكوّناته بالعين المجرّدة، بل يبدو ذا نسق واحد، لأن المادة موزّعة فيه بانتظام وتجانس.</div>
+
+        <div class="def"><b>الخليط غير المتجانس:</b> هو الخليط الذي يمكن التمييز بين مكوّناته بالعين المجرّدة.</div>
+
+        <h3>الماء النقي</h3>
+        <p>الماء الطبيعي الذي يحتوي رواسبَ أو أتربة عبارة عن خليط غير متجانس، يمكن فصل مكوّناته بواسطة الترسيب أو الترشيح، لكن تبقى الأملاح المنحلّة فيه مشكِّلة معه خليطًا متجانسًا، لا يمكن فصلها للحصول على الماء النقي إلا بعملية <b>التقطير</b>.</p>
+        <div class="tip">الماء النقي سائل خالٍ من الشوائب والأملاح، عديم اللون والرائحة، وليس له ذوق خاص، وهو محلّ جيّد لبعض الأجسام.</div>
+
+        <h3>البنية الحبيبية للماء النقي</h3>
+        <p>يتكوّن الماء النقي باعتباره جسمًا نقيًّا من نوع واحد من حبيبات المادة، أي أن حبيباته متماثلة، خلافًا للخليط الذي يحتوي على نوعين أو أكثر من الحبيبات.</p>
+        <div class="diagram-box">🔵 حبيبة ماء &nbsp;&nbsp; 🟢 حبيبة سكر<br>ماء نقي = حبيبات متماثلة فقط | ماء محلّى = خليط من نوعين</div>
+        `
+      },
+      {
+        id:'solution', icon:'⚗️', name:'المحلول المائي',
+        html:`
+        <h3>المحلول المائي</h3>
+        <div class="def">المحلول المائي عبارة عن خليط سائل ومتجانس، ينتج عن إنحلال جسم سائل أو صلب أو غازي في الماء.</div>
+        <ul>
+          <li><b>المُنحَلّ:</b> هو الجسم المنحلّ (المذاب) في الماء، قد يكون صلبًا أو سائلًا أو غازيًّا.</li>
+          <li><b>المُحِلّ:</b> هو الجسم الذي ينحلّ فيه المنحلّ (المذيب)، وهو المكوّن الغالب في المحلول.</li>
+        </ul>
+
+        <h3>تركيز المحلول</h3>
+        <p>إن المحلول المائي الذي يحتوي مزيدًا من السكر يكون ذوقه أقوى، وإذا كان المحلول ملوّنًا فإن اللون يزداد شدّةً عندما يزداد التركيز.</p>
+        <p>نعبّر عن التركيز بـ g/l، فهو يمثّل نسبة كتلة المادة المنحلّة مقاسة بالغرام إلى حجم المحلول معبّرًا عنه باللتر.</p>
+
+        <h3>المحلول المشبَع</h3>
+        <p>عند وضع كمية كبيرة من الملح في الماء، نلاحظ وجود حدّ معيّن لكمية الملح القابلة للانحلال في حجم ثابت من الماء، عند بلوغ هذا الحدّ نقول عن المحلول بأنه <b>مُشبَع</b>.</p>
+
+        <h3>انحفاظ الكتلة</h3>
+        <div class="formula">كتلة المحلول = كتلة المُحِلّ + كتلة المُنحَلّ</div>
+        <p>يكون مجموع كتلة المادة المنحلّة وكتلة المحلّ مساويًا دومًا لكتلة المواد المكوّنة للمحلول (محلّ + منحَل) تبقى محفوظة، خلال عملية الانحلال.</p>
+        `
+      },
+    ]
+  },
+  {
+    id:'electric', title:'الوحدة 2: الظواهر الكهربائية', color:'#f59e0b', icon:'⚡',
+    lessons:[
+      {
+        id:'circuit', icon:'🔌', name:'الدارة الكهربائية البسيطة',
+        html:`
+        <h3>الدارة الكهربائية البسيطة</h3>
+        <div class="def">إن ربط العمود الكهربائي والمصباح، بالإضافة إلى القاطعة، بواسطة خيوط التوصيل وفق حلقة غير متقطّعة ومغلقة، هو تشكيل لدارة كهربائية بسيطة.</div>
+
+        <h3>النموذج الدوراني للتيار الكهربائي</h3>
+        <p>يفسّر سريان التيار الكهربائي في الدارة الكهربائية على أنه سيل من الدقائق المادية الصغيرة جدًّا، داخل أسلاك التوصيل والأجهزة الكهربائية والمولّد الكهربائي.</p>
+        <p>تتواجد هذه الدقائق عبر كلّ المادة العدنية المشكِّلة لعناصر الدارة الكهربائية، حيث يلعب المولّد دور المحرّك أو المضخّة التي تؤمّن الدوّام على حركة هذه الدقائق عبر الدارة، في اتجاه واحد.</p>
+        <div class="warn">عند قطع تواصل الدارة في أية نقطة منها، يتوقّف سريان الدقائق المادية فينعدم التيار الكهربائي.</div>
+
+        <h3>عند غلق ⁄ فتح القاطعة</h3>
+        <ul>
+          <li>عند غلق القاطعة، نقول عن الدارة بأنها مغلقة، والتيار يسري فيها باستمرار، ويتوهّج المصباح.</li>
+          <li>عند فتح القاطعة، نقول عن الدارة بأنها مفتوحة، لا يمرّ فيها تيار، ولا يتوهّج المصباح.</li>
+        </ul>
+
+        <h3>تمثيل الدارة الكهربائية بواسطة مخطّط</h3>
+        <p>عند تركيب دارة كهربائية بواسطة مخطّط نظامي، نلجأ إلى استعمال الرموز النظامية للعناصر أو الأجهزة الداخلة في التركيب.</p>
+        <div class="diagram-box">
+          الرموز النظامية:<br>
+          ⊢⊣ مولّد &nbsp;&nbsp; ⎯○⎯ قاطعة مفتوحة &nbsp;&nbsp; ⊗ مصباح كهربائي &nbsp;&nbsp; Ⓜ محرّك كهربائي
+        </div>
+        `
+      },
+      {
+        id:'series-parallel', icon:'🔗', name:'تركيب الدارات الكهربائية',
+        html:`
+        <h3>التوصيل على التسلسل</h3>
+        <div class="def">نقول عن عنصرين مربوطين على التتالي في دارة، إذا كانا يشتركان في نقطة ربط واحدة.</div>
+        <ul>
+          <li>يتميّز توصيل المصباحين هنا بضعف توهّجهما</li>
+          <li>عند نزع أو تعطّل أحد المصباحين، ينطفئ المصباح الثاني</li>
+        </ul>
+
+        <h3>التوصيل على التفرّع</h3>
+        <div class="def">أما إذا كان عنصران يشتركان في نقطتين عند الربط بينهما، بحيث يشكّلان فرعين في نفس الدارة، فنقول عنهما بأنهما موصولان على التفرّع.</div>
+        <ul>
+          <li>يتميّز ربط المصباحين بهذا الشكل بتوهّج كل منهما بصفة عادية</li>
+          <li>يبقى أحدهما متوهّجًا عند نزع أو تعطّل المصباح الثاني</li>
+        </ul>
+
+        <h3>الدارة الكهربائية من نوع ذهاب - إياب</h3>
+        <p>يُستعمل هذا النوع من الدارة الكهربائية لإشعال أو إطفاء مصباح من مكانين مختلفين، وذلك باستعمال قاطعتين تتغلّق كل منهما على وضعيتين مختلفتين.</p>
+
+        <h3>الدارة الكهربائية المستقصرة</h3>
+        <div class="def">نقول عن عنصر من دارة كهربائية بأنه في حالة دارة مستقصرة عندما يتم توصيل مربطيه (طرفيه) بواسطة سلك ناقل.</div>
+        <div class="warn">
+          ⚠️ هنالك خطر حدوث حريق في حالة الدارة المستقصرة<br>
+          ⚠️ يجب تجنّب جعل المولّد في حالة دارة مستقصرة
+        </div>
+
+        <h3>كيف نتجنّب الدارة المستقصرة؟</h3>
+        <ul>
+          <li>استعمال أسلاك التوصيل الكهربائي المغلّفة بمادة عازلة</li>
+          <li>مراعاة التدابير التي تحول دون الربط المباشر لقطبي المولّد بواسطة سلك أو جسم مادّته ناقلة</li>
+          <li>التأكّد من سلامة وصلاحية التوصيل الكهربائي للأجهزة الكهربائية قبل استعمالها</li>
+        </ul>
+
+        <h3>وسائل الحماية</h3>
+        <div class="def"><b>المنصهرة:</b> تقي الدارة من إستمرار مرور التيار الشديد وغير المناسب، بإنصهارها.</div>
+        <div class="def"><b>القاطع:</b> يسمح بقطع التيار بمجرّد إرتفاع شدّته عن القدر المحتمل في الدارة.</div>
+        `
+      }
+    ]
+  },
+  {
+    id:'light', title:'الوحدة 3: الظواهر الضوئية والفلكية', color:'#7c3aed', icon:'💡',
+    lessons:[
+      {
+        id:'sources', icon:'🔦', name:'المنابع الضوئية ورؤية الأجسام',
+        html:`
+        <h3>المنابع الضوئية</h3>
+        <div class="def"><b>الأجسام المضيئة:</b> هي أجسام تصدر الضوء من تلقاء ذاتها، قد تكون طبيعية أو اصطناعية.</div>
+        <div class="def"><b>المنابع المضاءة:</b> هي أجسام تتلقّى الضوء من منبع آخر، ثم تعيد إصداره أو تنثره في كل الاتجاهات. مثال: السبّورة، الكتاب، القمر، الأرض، الكواكب.</div>
+
+        <h3>كيف تتم رؤية الأجسام؟</h3>
+        <p>لا يمكن لمشاهد رؤية جسم معيّن من حوله، إلا في حالة عدم وجود حاجز بين عين المشاهد والجسم وبوجود الضوء.</p>
+        <p>تتحقّق رؤية جسم ما عند إجتماع شرطين:</p>
+        <ul>
+          <li>الجسم عبارة عن منبع ضوئي (مضيء أو مضاء)</li>
+          <li>وصول الضوء الصادر عن الجسم إلى العين، أي أن يكون الجسم واقعًا في كل الاتجاهات داخل حقل رؤية المشاهد، ولا يحجبه عنه حاجز</li>
+        </ul>
+
+        <h3>الانتشار المستقيم للضوء</h3>
+        <div class="def"><b>الشعاع الضوئي:</b> عبارة عن نموذج يسمح بتمثيل مسار الضوء من المنبع إلى غاية مكان الانتشار (الصورة)، فهو سهم مستقيم يحدّد اتجاه انتشار الضوء.</div>
+        <div class="tip">ينتشر الضوء وفق خطوط مستقيمة.</div>
+        <p>نستعمل نموذج الشعاع الضوئي في تفسير رؤية (كاملة أو جزئية) لجسم موجود خلف حاجز خشبي معيّن (عاتم)، أو لعدم رؤيته من مكان آخر.</p>
+
+        <h3>الحزمة الضوئية</h3>
+        <div class="def">الحزمة الضوئية هي مجموعة من الأشعة الضوئية الصادرة عن نفس الجملة الضوئية.</div>
+        <div class="badge-row">
+          <span class="badge">حزمة متوازية</span>
+          <span class="badge">حزمة متباعدة</span>
+          <span class="badge">حزمة متقاربة</span>
+        </div>
+        `
+      },
+      {
+        id:'eclipse', icon:'🌘', name:'سرعة الضوء والظل والخسوف والكسوف',
+        html:`
+        <h3>سرعة انتشار الضوء</h3>
+        <p>في وسط متجانس شفّاف، ينتشر الضوء وفق خط مستقيم وبنفس السرعة في جميع الاتجاهات.</p>
+        <div class="formula">c = 300000 km/s (في الفراغ / الخلاء)</div>
+
+        <h3>الظل والظليل</h3>
+        <p>ظلّ جسم مضاء بمنبع نقطي: تبدو لنا حدود منطقة الظلّ محدّدة بوضوح.</p>
+        <p>باستخدام منبع ضوئي ممتدّ، نلاحظ إنقسام منطقة ظلّ الجسم المسقط على الشاشة إلى منطقتين: الأولى هي منطقة الظلّ، والثانية منطقة الظليل.</p>
+
+        <h3>خسوف القمر</h3>
+        <div class="def">تحدث ظاهرة خسوف القمر عندما يدخل القمر في مخروط ظلّ الأرض، بحيث لا تصل إليه الأشعة الشمسية التي تحجبها الأرض، ويكون الأرض والقمر والشمس على استقامة واحدة.</div>
+
+        <h3>كسوف الشمس</h3>
+        <div class="def">تحدث ظاهرة كسوف الشمس عندما يتواجد القمر بين الأرض والشمس، وعلى استقامة واحدة معهما.</div>
+        <p>يكون الكسوف جزئيًّا بالنسبة للأماكن الواقعة من الأرض في منطقة الظليل، وكلّيًّا بالنسبة للأماكن الموجودة على الأرض في منطقة الظلّ.</p>
+        `
+      },
+      {
+        id:'solar-system', icon:'🪐', name:'المجموعة الشمسية والكواكب',
+        html:`
+        <h3>المجموعة الشمسية</h3>
+        <p>الكون هو فضاء واسع تجتمع فيه النجوم والكواكب مع مختلف الأجرام على شكل مجرّات غير معلومة العدد. يوجد في المجرّة (درب اللبانة) التي تنتمي إليها المجموعة الشمسية حوالي 100 مليار نجم، والشمس هي أحد هذه النجوم وأقربها إلينا.</p>
+        <p>ينتمي كوكب الأرض الذي نعيش فيه إلى هذا النظام (المجموعة الشمسية)، الذي يمثّل جزءًا صغيرًا جدًّا من الكون.</p>
+        <div class="tip">تتكوّن المجموعة الشمسية من نجم واحد هو الشمس و9 كواكب سيّارة تدور حولها.</div>
+
+        <h3>ترتيب الكواكب من الأصغر إلى الأكبر بعدًا</h3>
+        <p>عطارد ⟵ الزهرة ⟵ الأرض ⟵ المريخ ⟵ المشتري ⟵ زحل ⟵ أورانوس ⟵ نبتون ⟵ بلوتون</p>
+
+        <h3>سنة الكوكب ويوم الكوكب</h3>
+        <div class="def"><b>سنة الكوكب:</b> زمن إتمام الكوكب لدورة كاملة حول الشمس.</div>
+        <div class="def"><b>يوم الكوكب:</b> زمن إتمام الكوكب لدورة واحدة حول نفسه (محوره).</div>
+
+        <h3>كيف تحدث الفصول الأربعة؟</h3>
+        <p>أثناء حركة الأرض حول الشمس يبقى محور دورانها حول نفسها مائلًا، بالنسبة للمستوي الذي يقع فيه مسار حركتها حول الشمس، وبالتالي يبقى هذا المحور محافظًا على نفس الاتجاه (موازيًا لنفسه) أثناء هذه الحركة.</p>
+        <p>نتيجة لذلك، فإن استمرار تقدّم الأرض في مسارها حول الشمس يتسبّب في تغيّر اتجاه الأشعة الشمسية بالنسبة للأرض، بحسب تغيّر خطوط العرض فيها.</p>
+
+        <h3>كيف يحدث الليل والنهار؟</h3>
+        <p>تدور الأرض حول نفسها حول محورها، ومحور الدوران عبارة عن خط يجتاز كوكب الأرض من قطب لآخر. يستغرق زمن دورة واحدة للأرض حول نفسها 24 ساعة.</p>
+        <p>عندما يكون الوجه الذي نتواجد فيه على الأرض مقابلًا للشمس، يكون لدينا النهار، وبعد اثنتي عشرة ساعة من ذلك تكون الأرض قد دارت حول نفسها نصف دورة، وبالتالي ننتقل إلى الظلام حيث يخيّم علينا الليل.</p>
+
+        <h3>الشمس والطاقة</h3>
+        <p>الشمس هي المصدر الرئيسي للطاقة على وجه الأرض، تصل الطاقة الشمسية إلى الأرض على شكل إشعاعات، لتتحوّل بعد ذلك إلى أشكال أخرى من الطاقة (كالخلايا الكهروضوئية التي تحوّل ضوء الشمس إلى تيار كهربائي).</p>
+        `
+      },
+      {
+        id:'moon-phases', icon:'🌙', name:'مراحل تولّد أوجه القمر',
+        html:`
+        <h3>مراحل تولّد أوجه القمر</h3>
+        <p>القمر تابع طبيعي لكوكب الأرض، يدور حوله دورة كاملة خلال مدة زمنية تُدعى الشهر القمري، وفق مسار يقع في مستوٍ لا ينطبق على مستوى دوران الأرض حول الشمس، بل يصنع معه زاوية قدرها 6° تقريبًا.</p>
+        <p>القمر جسم مضاء، والأجزاء التي تبدو لنا مضاءة منه تنشر ضوء الشمس.</p>
+        <p>أثناء دورانه حول الأرض يتغيّر موضع القمر بالنسبة للشمس، فعندما يكون موضعه معاكسًا قطريًّا يبدو لنا وجهه المضاء على الأرض بشكل بدر، وعندما يمرّ القمر بين الأرض والشمس فلا يظهر لنا وجهه المضاء، وبالتالي نكون عند بداية تولّد القمر.</p>
+
+        <table>
+          <tr><th>الزمن</th><th>الاسم</th></tr>
+          <tr><td>اليوم الأول</td><td>بداية تولّد القمر (محاق)</td></tr>
+          <tr><td>-</td><td>هلال</td></tr>
+          <tr><td>اليوم السابع</td><td>التربيع الأول</td></tr>
+          <tr><td>15 يوم</td><td>بدر</td></tr>
+          <tr><td>22 يوم</td><td>التربيع الثاني</td></tr>
+        </table>
+
+        <div class="tip">يطلّ القمر على الأرض بوجه واحد دائمًا وبشكل ثابت، بسبب جاذبية الأرض التي تجعل سرعة دورانه حول نفسه مساوية لسرعة دورانه حول الأرض، ولذلك لا يظهر الوجه الخلفي للقمر إلا للملاحظين على متن المسابير الفضائية.</div>
+        `
+      }
+    ]
+  }
+];
+
+/* ==================== STATE ==================== */
+const STORAGE_KEY = 'click-physics-progress-v1';
+let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+let currentView = 'all';
+let currentLessonRef = null;
+
+function saveProgress(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); }
+
+function totalLessons(){ return UNITS.reduce((s,u)=>s+u.lessons.length,0); }
+function doneLessons(){ return Object.values(progress).filter(Boolean).length; }
+
+function updatePill(){
+  document.getElementById('progressPill').textContent = doneLessons() + ' / ' + totalLessons();
+}
+
+/* ==================== RENDER ==================== */
+function render(filterText){
+  const main = document.getElementById('mainContent');
+  main.innerHTML = '';
+  const term = (filterText||'').trim();
+
+  UNITS.forEach(unit=>{
+    if(currentView !== 'all' && currentView !== unit.id) return;
+
+    let lessons = unit.lessons;
+    if(term){
+      lessons = lessons.filter(l => l.name.includes(term));
+      if(lessons.length === 0) return;
+    }
+
+    const block = document.createElement('div');
+    block.className = 'unit-block';
+    block.innerHTML = `<div class="unit-title"><span class="dot" style="background:${unit.color}"></span>${unit.icon} ${unit.title}</div>`;
+
+    const grid = document.createElement('div');
+    grid.className = 'lesson-grid';
+
+    lessons.forEach(lesson=>{
+      const key = unit.id + ':' + lesson.id;
+      const card = document.createElement('div');
+      card.className = 'lesson-card' + (progress[key] ? ' done' : '');
+      card.innerHTML = `
+        <span class="check">✓</span>
+        <span class="icon">${lesson.icon}</span>
+        <span class="name">${lesson.name}</span>
+      `;
+      card.onclick = () => openViewer(unit, lesson);
+      grid.appendChild(card);
+    });
+
+    block.appendChild(grid);
+    main.appendChild(block);
+  });
+
+  if(main.innerHTML === ''){
+    main.innerHTML = '<div class="empty-state">لا توجد نتائج مطابقة 🔎</div>';
+  }
+  updatePill();
+}
+
+function filterView(view){
+  currentView = view;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.nav-btn[data-view="${view}"]`).classList.add('active');
+  render(document.getElementById('searchInput').value);
+}
+
+document.getElementById('searchInput').addEventListener('input', (e)=> render(e.target.value));
+
+/* ==================== VIEWER ==================== */
+function openViewer(unit, lesson){
+  currentLessonRef = { unitId: unit.id, lessonId: lesson.id };
+  document.getElementById('viewerTitle').textContent = lesson.icon + ' ' + lesson.name;
+  document.getElementById('viewerBody').innerHTML = lesson.html;
+  updateMarkBtn();
+  document.getElementById('viewer').classList.add('open');
+  document.getElementById('viewer').querySelector('.viewer-body').scrollTop = 0;
+}
+
+function closeViewer(){
+  document.getElementById('viewer').classList.remove('open');
+  render(document.getElementById('searchInput').value);
+}
+
+function toggleDone(){
+  const key = currentLessonRef.unitId + ':' + currentLessonRef.lessonId;
+  progress[key] = !progress[key];
+  saveProgress();
+  updateMarkBtn();
+}
+
+function updateMarkBtn(){
+  const key = currentLessonRef.unitId + ':' + currentLessonRef.lessonId;
+  const btn = document.getElementById('markBtn');
+  if(progress[key]){
+    btn.textContent = 'مُنجَز ✓';
+    btn.classList.add('done');
+  } else {
+    btn.textContent = 'تمّ ✓';
+    btn.classList.remove('done');
+  }
+}
+
+/* ==================== INIT ==================== */
+render();
+
+/* ==================== SERVICE WORKER ==================== */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
